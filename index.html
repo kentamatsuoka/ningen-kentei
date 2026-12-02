@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>にんげん検定 — あなたは人間？ AI？ それとも、ねこ？</title>
+<meta name="description" content="3問30秒で、あなたが人間かAIか、ねこかを判定する無料の検定。">
+<meta name="theme-color" content="#f3ead8">
+<meta property="og:type" content="website">
+<meta property="og:title" content="にんげん検定">
+<meta property="og:description" content="正確すぎるとAI、雑すぎるとねこ。3問30秒・無料・登録なし。">
+<meta property="og:url" content="https://kentamatsuoka.github.io/ningen-kentei/">
+<meta property="og:image" content="https://kentamatsuoka.github.io/ningen-kentei/ogp.png">
+<link rel="canonical" href="https://kentamatsuoka.github.io/ningen-kentei/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23f3ead8'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23c8352b' stroke-width='5'/%3E%3Ctext x='32' y='42' font-size='26' text-anchor='middle' fill='%23c8352b' font-family='serif' font-weight='700'%3E人%3C/text%3E%3C/svg%3E">
+<style>
+  :root { --paper:#f3ead8; --ink:#231f1a; --sub:#6b6256; --line:#b9ab90; --red:#c8352b; --blue:#2c5f8a; --cat:#b7791f; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; min-height:100%; background:#d9cdb4; color:var(--ink); overscroll-behavior:none;
+    font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif; }
+  #app { max-width:480px; min-height:100dvh; margin:0 auto; padding:22px 20px 28px; background:var(--paper);
+    background-image:repeating-linear-gradient(0deg, transparent 0 31px, rgba(185,171,144,.22) 31px 32px);
+    box-shadow:0 0 40px rgba(60,40,10,.25); display:flex; flex-direction:column; }
+  header { border-bottom:3px double var(--ink); padding-bottom:10px; margin-bottom:18px; display:flex; align-items:baseline; justify-content:space-between; }
+  header b { font-size:22px; letter-spacing:.2em; }
+  header span { font-size:12px; color:var(--sub); letter-spacing:.1em; }
+  .hidden { display:none !important; }
+  h1 { font-size:clamp(40px,12vw,56px); margin:18px 0 6px; letter-spacing:.14em; line-height:1.15; }
+  .lead { font-size:17px; line-height:1.9; margin:14px 0 22px; }
+  .rules { border:1px solid var(--line); padding:12px 16px; font-size:14px; line-height:1.9; color:var(--sub); background:rgba(255,255,255,.35); margin-bottom:26px; }
+  .rules b { color:var(--ink); }
+  button { font:inherit; cursor:pointer; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+  .btn { display:block; width:100%; padding:16px; font-size:19px; font-weight:700; letter-spacing:.2em; color:var(--paper); background:var(--ink); border:0; border-radius:4px; }
+  .btn.ghost { background:transparent; color:var(--ink); border:1.5px solid var(--ink); font-size:16px; padding:13px; }
+  .btn:active { transform:translateY(1px); } button:focus-visible { outline:3px solid var(--red); outline-offset:3px; }
+  .qno { font-size:13px; color:var(--red); letter-spacing:.3em; font-weight:700; }
+  .q { font-size:24px; font-weight:700; margin:6px 0 4px; line-height:1.5; }
+  .qsub { font-size:14px; color:var(--sub); margin:0 0 18px; min-height:1.6em; }
+  #stage { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:300px; }
+  #lineCanvas { width:100%; height:240px; background:rgba(255,255,255,.5); border:1px solid var(--line); touch-action:none; cursor:crosshair; }
+  .round { width:190px; height:190px; border-radius:50%; border:4px solid var(--ink); background:rgba(255,255,255,.55); font-size:22px; font-weight:700; letter-spacing:.1em; color:var(--ink); transition:transform .06s, background .06s; }
+  .round.down { transform:scale(.94); background:var(--ink); color:var(--paper); }
+  .count { margin-top:16px; font-size:18px; letter-spacing:.2em; color:var(--sub); min-height:1.5em; }
+  .verdict { font-size:22px; font-weight:700; letter-spacing:.12em; padding:10px 18px; border:2px solid currentColor; transform:rotate(-3deg); margin-top:18px; animation:stamp .25s ease-out; }
+  @keyframes stamp { from { transform:rotate(-3deg) scale(1.8); opacity:0 } to { transform:rotate(-3deg) scale(1); opacity:1 } }
+  @media (prefers-reduced-motion:reduce){ .verdict{ animation:none } }
+  #card { width:100%; height:auto; border:1px solid var(--line); box-shadow:0 8px 28px rgba(60,40,10,.28); margin-bottom:16px; }
+  .row { display:grid; gap:10px; }
+  footer { margin-top:auto; padding-top:20px; font-size:11px; color:var(--sub); text-align:center; line-height:1.7; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header><b>にんげん検定</b><span id="examNo"></span></header>
+
+  <section id="intro">
+    <h1>あなたは<br>人間ですか。</h1>
+    <p class="lead">それとも AI、あるいは、ねこ。<br>3問・30秒で判定し、認定証を発行します。</p>
+    <div class="rules"><b>判定のしくみ</b><br>正確すぎると「AI」、ほどよくブレると「人間」、<br>めちゃくちゃだと「ねこ」と判定されます。</div>
+    <button class="btn" id="startBtn">受験する</button>
+  </section>
+
+  <section id="test" class="hidden" style="flex:1;display:flex;flex-direction:column">
+    <div class="qno" id="qno"></div>
+    <div class="q" id="q"></div>
+    <p class="qsub" id="qsub"></p>
+    <div id="stage"></div>
+  </section>
+
+  <section id="result" class="hidden">
+    <canvas id="card" width="840" height="1050"></canvas>
+    <div class="row">
+      <button class="btn" id="shareBtn">Xでシェア</button>
+      <button class="btn ghost" id="saveBtn">認定証を保存</button>
+      <button class="btn ghost" id="againBtn">再受験する</button>
+    </div>
+  </section>
+
+  <footer>これは遊びの検定です。医学的・技術的な判定ではありません。<br>記録はどこにも送信されません。</footer>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const now = new Date();
+$('examNo').textContent = '第 ' + (now.getFullYear()*10000 + (now.getMonth()+1)*100 + now.getDate()) + ' 回';
+
+// p: -1(AI) 〜 0(人間) 〜 +1(ねこ)
+const toP = (value, center, spread) => clamp((Math.log10(value) - Math.log10(center)) / spread, -1, 1);
+const label = p => p < -0.33 ? 'AIっぽい' : p > 0.33 ? 'ねこっぽい' : '人間らしい';
+const color = p => p < -0.33 ? 'var(--blue)' : p > 0.33 ? 'var(--cat)' : 'var(--red)';
+const hex = p => p < -0.33 ? '#2c5f8a' : p > 0.33 ? '#b7791f' : '#c8352b';
+
+const TESTS = [
+  { name: '線のブレ', q: '2つの点を、まっすぐな線でむすぶ', sub: '定規は使わないでください。', run: lineTest },
+  { name: '1秒の感覚', q: 'ボタンを、ちょうど1秒だけ押す', sub: '心の中で数えてください。時計は見ないで。', run: holdTest },
+  { name: 'リズム', q: 'バラバラのリズムで、8回タップ', sub: '規則正しくならないように。', run: tapTest },
+];
+let results = [], idx = 0;
+
+function show(id){ for (const s of ['intro','test','result']) $(s).classList.toggle('hidden', s !== id); scrollTo(0,0); }
+function start(){ results = []; idx = 0; show('test'); next(); }
+function next(){
+  if (idx >= TESTS.length) return finish();
+  const t = TESTS[idx];
+  $('qno').textContent = '第 ' + (idx+1) + ' 問 / 全 ' + TESTS.length + ' 問';
+  $('q').textContent = t.q; $('qsub').textContent = t.sub; $('stage').innerHTML = '';
+  t.run($('stage'), p => {
+    results.push(p);
+    const v = document.createElement('div'); v.className = 'verdict'; v.style.color = color(p); v.textContent = label(p);
+    $('stage').appendChild(v);
+    setTimeout(() => { idx++; next(); }, 1100);
+  });
+}
+
+function lineTest(stage, done){
+  const c = document.createElement('canvas'); c.id = 'lineCanvas'; stage.appendChild(c);
+  const dpr = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth, h = c.clientHeight;
+  c.width = w*dpr; c.height = h*dpr; const x = c.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0);
+  const A = {x:w*.12, y:h*.5}, B = {x:w*.88, y:h*.5}; let pts = [], drawing = false, locked = false;
+  const paint = () => { x.clearRect(0,0,w,h); x.fillStyle = '#231f1a'; for (const d of [A,B]) { x.beginPath(); x.arc(d.x,d.y,7,0,7); x.fill(); }
+    if (pts.length > 1) { x.strokeStyle = '#231f1a'; x.lineWidth = 3; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); pts.forEach((p,i) => i ? x.lineTo(p.x,p.y) : x.moveTo(p.x,p.y)); x.stroke(); } };
+  const pos = e => { const r = c.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; };
+  c.addEventListener('pointerdown', e => { if (locked) return; drawing = true; pts = [pos(e)]; try { c.setPointerCapture(e.pointerId); } catch(_){} paint(); });
+  c.addEventListener('pointermove', e => { if (!drawing) return; pts.push(pos(e)); paint(); });
+  const end = e => { if (!drawing) return; drawing = false; if (e.type === 'pointerup') pts.push(pos(e));
+    const a = pts[0], b = pts[pts.length-1], len = Math.hypot(b.x-a.x, b.y-a.y);
+    if (pts.length < 2 || len < (B.x-A.x)*.6) { $('qsub').textContent = 'もうすこし長く、点から点まで引いてください。'; pts = []; paint(); return; }
+    // 始点と終点をむすぶ直線からのズレ(長さで割った値)
+    let sum = 0; for (const p of pts) { const d = Math.abs((b.y-a.y)*p.x - (b.x-a.x)*p.y + b.x*a.y - b.y*a.x) / len; sum += d*d; }
+    const wobble = Math.sqrt(sum/pts.length) / len;
+    locked = true; done(toP(wobble + 0.0008, 0.012, 0.9)); };
+  c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+  paint();
+}
+function holdTest(stage, done){
+  const b = document.createElement('button'); b.className = 'round'; b.textContent = '押す'; stage.appendChild(b);
+  let t0 = 0, locked = false;
+  b.addEventListener('pointerdown', e => { if (locked) return; t0 = performance.now(); b.classList.add('down'); try { b.setPointerCapture(e.pointerId); } catch(_){} });
+  const up = () => { if (locked || !t0) return; locked = true; b.classList.remove('down'); const err = Math.abs((performance.now()-t0)/1000 - 1);
+    const c = document.createElement('div'); c.className = 'count'; c.textContent = 'ズレ ' + err.toFixed(2) + ' 秒'; stage.appendChild(c);
+    done(toP(err + 0.004, 0.09, 0.9)); };
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+function tapTest(stage, done){
+  const b = document.createElement('button'); b.className = 'round'; b.textContent = 'タップ'; stage.appendChild(b);
+  const c = document.createElement('div'); c.className = 'count'; c.textContent = '0 / 8'; stage.appendChild(c);
+  const times = []; let locked = false;
+  b.addEventListener('pointerdown', () => { if (locked) return; times.push(performance.now()); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 70);
+    c.textContent = times.length + ' / 8';
+    if (times.length === 8) { locked = true; const gaps = times.slice(1).map((t,i) => t - times[i]), mean = gaps.reduce((a,v) => a+v, 0)/gaps.length;
+      const cv = Math.sqrt(gaps.reduce((a,v) => a + (v-mean)*(v-mean), 0)/gaps.length) / mean; done(toP(cv + 0.01, 0.35, 0.75)); } });
+}
+
+function verdictOf(ps){
+  const P = ps.reduce((a,v) => a+v, 0)/ps.length, human = Math.round(100*(1 - ps.reduce((a,v) => a+Math.abs(v), 0)/ps.length));
+  let title, stamp, note;
+  if (ps.every(p => Math.abs(p) < 0.15)) { title = '人間国宝'; stamp = '国宝'; note = '3問すべてが見事に人間でした。'; }
+  else if (P < -0.6) { title = '高性能AI'; stamp = 'ＡＩ'; note = '正確すぎます。電源の場所を教えてください。'; }
+  else if (P < -0.22) { title = 'AI寄りの人間'; stamp = '人間?'; note = 'きちんとしすぎています。少し休んでください。'; }
+  else if (P > 0.6) { title = 'ほぼ、ねこ'; stamp = 'ねこ'; note = 'キーボードの上を歩いていませんか。'; }
+  else if (P > 0.22) { title = 'ねこ寄りの人間'; stamp = '人間?'; note = '自由すぎます。そこが魅力でもあります。'; }
+  else if (Math.max(...ps) > 0.5 && Math.min(...ps) < -0.5) { title = 'AIとねこの合作'; stamp = '混合'; note = '正確さと雑さが同居しています。'; }
+  else { title = 'まぎれもない人間'; stamp = '人間'; note = 'ほどよくブレています。安心してください。'; }
+  return { P, human, title, stamp, note };
+}
+let last = null;
+function finish(){
+  last = { ps: results.slice(), ...verdictOf(results) };
+  drawCard($('card'), last); show('result');
+}
+function drawCard(cv, r){
+  const c = cv.getContext('2d'), w = cv.width, h = cv.height, F = '"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif';
+  c.fillStyle = '#f3ead8'; c.fillRect(0,0,w,h);
+  c.strokeStyle = '#231f1a'; c.lineWidth = 6; c.strokeRect(30,30,w-60,h-60); c.lineWidth = 2; c.strokeRect(46,46,w-92,h-92);
+  c.fillStyle = '#231f1a'; c.textAlign = 'center';
+  c.font = '700 64px ' + F; c.fillText('認 定 証', w/2, 150);
+  c.font = '30px ' + F; c.fillStyle = '#6b6256'; c.fillText('にんげん検定  ' + $('examNo').textContent, w/2, 205);
+  c.fillStyle = '#231f1a'; c.font = '34px ' + F; c.fillText('あなたを、次のとおり認定します。', w/2, 300);
+  c.font = '700 96px ' + F; const m = c.measureText(r.title).width; c.save(); c.translate(w/2, 430); if (m > w-140) c.scale((w-140)/m, (w-140)/m); c.fillText(r.title, 0, 0); c.restore();
+  c.font = '700 54px ' + F; c.fillStyle = '#c8352b'; c.fillText('人間度  ' + r.human + ' %', w/2, 530);
+  // 3問の内訳
+  const names = TESTS.map(t => t.name), x0 = 250, x1 = w-110, y0 = 640;
+  c.font = '26px ' + F; c.fillStyle = '#6b6256'; c.textAlign = 'center';
+  c.fillText('AI', x0, y0-30); c.fillText('人間', (x0+x1)/2, y0-30); c.fillText('ねこ', x1, y0-30);
+  r.ps.forEach((p, i) => { const y = y0 + i*74;
+    c.textAlign = 'left'; c.fillStyle = '#231f1a'; c.font = '30px ' + F; c.fillText(names[i], 90, y+10);
+    c.strokeStyle = '#b9ab90'; c.lineWidth = 4; c.beginPath(); c.moveTo(x0,y); c.lineTo(x1,y); c.stroke();
+    c.beginPath(); c.moveTo((x0+x1)/2, y-12); c.lineTo((x0+x1)/2, y+12); c.stroke();
+    c.fillStyle = hex(p); c.beginPath(); c.arc((x0+x1)/2 + p*(x1-x0)/2, y, 15, 0, 7); c.fill(); });
+  c.textAlign = 'center'; c.fillStyle = '#231f1a'; c.font = '32px ' + F; c.fillText(r.note, w/2, 900);
+  c.fillStyle = '#6b6256'; c.font = '26px ' + F; c.fillText(now.getFullYear() + '年' + (now.getMonth()+1) + '月' + now.getDate() + '日  にんげん検定協会(非公式)', w/2, 970);
+  // 判子
+  c.save(); c.translate(w-150, 145); c.rotate(-0.2); c.strokeStyle = '#c8352b'; c.fillStyle = '#c8352b'; c.globalAlpha = .85; c.lineWidth = 8;
+  c.beginPath(); c.arc(0,0,78,0,7); c.stroke(); c.font = '700 ' + (r.stamp.length > 2 ? 44 : 60) + 'px ' + F; c.fillText(r.stamp, 0, 20); c.restore();
+}
+function shareText(r){ return '【にんげん検定】\n判定:「' + r.title + '」 人間度 ' + r.human + '%\n' + TESTS.map((t,i) => t.name + ':' + label(r.ps[i])).join(' / ') + '\n#にんげん検定'; }
+
+$('startBtn').onclick = start; $('againBtn').onclick = start;
+$('saveBtn').onclick = () => { const a = document.createElement('a'); a.download = 'ningen-kentei.png'; a.href = $('card').toDataURL('image/png'); a.click(); };
+$('shareBtn').onclick = async () => {
+  const text = shareText(last), url = location.protocol.startsWith('http') ? location.href.split('?')[0] : '';
+  try { const blob = await new Promise(r => $('card').toBlob(r, 'image/png')); const file = new File([blob], 'ningen-kentei.png', {type:'image/png'});
+    if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({text, url, files:[file]}); return; } } catch(e) { if (e && e.name === 'AbortError') return; }
+  window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + (url ? '&url=' + encodeURIComponent(url) : ''), '_blank', 'noopener');
+};
+
+// 開発用: 自分のPC上で ?debug を付けたときだけ有効
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.search.includes('debug')) {
+  window.__ningen = { finishWith(ps){ results = ps; finish(); return last; }, verdictOf, toP, get last(){ return last; }, get idx(){ return idx; }, get results(){ return results; } };
+}
+})();
+</script>
+</body>
+</html>
